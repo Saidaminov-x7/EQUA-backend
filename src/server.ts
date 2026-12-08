@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
@@ -108,6 +108,20 @@ app.post("/api/v1/auth/logout", async (request) => {
   const token = request.headers.authorization?.slice(7) ?? "";
   await prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
   return { ok: true };
+});
+
+
+app.post("/api/v1/habits/:id/check-in", async (request, reply) => {
+  const { id } = request.params as { id: string };
+  const habit = await prisma.habit.findFirst({ where: { id, userId: userIdOf(request) }, select: { id: true } });
+  if (!habit) return reply.code(404).send({ error: "Habit not found" });
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  return prisma.habitEntry.upsert({
+    where: { habitId_date: { habitId: id, date } },
+    create: { habitId: id, date, completed: true },
+    update: { completed: true },
+  });
 });
 
 const resources = {

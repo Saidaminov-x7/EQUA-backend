@@ -1,45 +1,43 @@
 {
-    "name":  "equa-backend",
-    "version":  "1.0.0",
-    "description":  "",
-    "main":  "index.js",
-    "scripts":  {
-                    "test":  "echo \"Error: no test specified\" \u0026\u0026 exit 1",
-                    "dev":  "tsx watch src/server.ts",
-                    "build":  "tsc -p tsconfig.json",
-                    "start":  "prisma migrate deploy \u0026\u0026 node dist/server.js",
-                    "db:generate":  "prisma generate",
-                    "db:push":  "prisma db push",
-                    "db:studio":  "prisma studio",
-                    "check":  "tsc --noEmit"
-                },
-    "keywords":  [
-
-                 ],
-    "author":  "",
-    "license":  "ISC",
-    "type":  "module",
-    "dependencies":  {
-                         "@fastify/cors":  "^11.4.3",
-                         "@fastify/helmet":  "^13.2.1",
-                         "@fastify/rate-limit":  "^11.3.0",
-                         "@prisma/client":  "^6.19.3",
-                         "bcryptjs":  "^3.0.3",
-                         "dotenv":  "^18.0.10",
-                         "fastify":  "^5.12.8",
-                         "zod":  "^4.6.7",
-                         "prisma":  "^6.19.3"
-                     },
-    "devDependencies":  {
-                            "@types/bcryptjs":  "^2.4.6",
-                            "@types/node":  "^26.6.11",
-                            "tsx":  "^4.23.15",
-                            "typescript":  "^7.0.2"
-                        },
-    "allowScripts":  {
-                         "@prisma/client@6.19.3":  true,
-                         "@prisma/engines@6.19.3":  true,
-                         "prisma@6.19.3":  true,
-                         "esbuild@0.28.2":  true
-                     }
+  "name": "equa-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "prisma migrate resolve --rolled-back 20261208000100_init || true; prisma migrate deploy && node dist/server.js",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "check": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.8",
+    "zod": "^4.6.7",
+    "prisma": "^6.19.3"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true
+  }
 }
