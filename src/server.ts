@@ -3,7 +3,8 @@ import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "./generated/prisma/client.js";
+import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -17,7 +18,8 @@ const envSchema = z.object({
   INTERNAL_API_SECRET: z.string().min(32),
 });
 const env = envSchema.parse(process.env);
-const prisma = new PrismaClient();
+const adapter = new PrismaPg({ connectionString: env.DATABASE_URL, max: 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000 });
+const prisma = new PrismaClient({ adapter });
 const app = Fastify({ logger: true, trustProxy: env.NODE_ENV === "production" });
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
