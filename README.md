@@ -1,28 +1,25 @@
-# EQUA Backend
+# EQUA backend
 
-Private API for EQUA Personal OS.
-
-## Stack
-- Node.js + TypeScript
-- Fastify
-- Zod validation
-- PostgreSQL + Prisma
-- Helmet, CORS allowlist and rate limiting
+Fastify + Prisma API for the EQUA Personal OS. This repository is a pnpm workspace. PostgreSQL stores personal data; Redis supports authentication and rate limiting.
 
 ## Local development
-1. Copy `.env.example` to `.env` and set `DATABASE_URL` and `SESSION_SECRET`.
-2. Install dependencies with `npm install`.
-3. Generate Prisma client: `npm run db:generate`.
-4. Apply schema: `npm run db:push`.
-5. Start API: `npm run dev`.
 
-Health endpoint: `GET /health`.
-API base: `GET /api/v1`.
+1. Install Node.js 22+ and pnpm 9+.
+2. Copy `.env.example` to `.env` and use a new PostgreSQL database for EQUA.
+3. Run `pnpm install --frozen-lockfile`.
+4. Run `pnpm prisma:deploy` and `pnpm prisma:generate`.
+5. Run `pnpm dev`.
 
-## Architecture
-The browser talks to the Vercel-hosted Next.js BFF. The BFF calls this Railway-hosted API. PostgreSQL is private to the backend. Do not expose database credentials or the backend service secret to browser code.
+## Checks
 
-## Security
-- Configure the exact production frontend origin in `FRONTEND_ORIGIN`.
-- Keep secrets in deployment environment variables, never in Git.
-- Add authenticated routes only after session and CSRF protections are implemented and tested.
+- `npm run build`
+- `npm run check`
+- `npm run test`
+
+## API
+
+Authenticated personal endpoints under `/api/v1`: goals, tasks, projects, habits, ideas, notes, calendar and time-entries. Habits also support check-ins. `/analytics/overview` returns personal metrics and upcoming reminders. Existing authentication, staff/security administration, media, audit logs and AI knowledge routes remain available.
+
+## Migrations
+
+Historical migrations are preserved. `prisma/migrations/20261208000200_equa_personal_os` removes the legacy domain and adds the EQUA tables. Deploy against a new EQUA PostgreSQL database. The remote-only `20261208000100_init` migration was excluded because it recreated `User` after the retained local migration history.

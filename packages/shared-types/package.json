@@ -1,0 +1,26 @@
+{
+  "name": "@equa/shared-types",
+  "version": "1.0.0",
+  "description": "Shared types and interfaces for EQUA applications",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Saidaminov-x7/EQUA-backend.git"
+  },
+  "homepage": "https://github.com/Saidaminov-x7/EQUA-backend",
+  "bugs": {
+    "url": "https://github.com/Saidaminov-x7/EQUA-backend/issues"
+  },
+  "keywords": [
+    "equa",
+    "shared-types"
+  ]
+}

@@ -1,181 +1,614 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  MODERATOR
+  SUPPORT
+}
+
+enum KnowledgeStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum KnowledgeCategory {
+  GENERAL
+}
+
+enum SecurityIncidentCategory {
+  AUTHENTICATION_FAILURES
+  AUTHORIZATION_DENIALS
+  RATE_LIMIT_TRIGGERS
+  UNKNOWN_ROUTE_SCAN
+  RESOURCE_ID_PROBE
+  PRIVATE_RESOURCE_ENUMERATION
+}
+
+enum SecurityIncidentStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  FALSE_POSITIVE
+}
+
+enum SecurityIncidentSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SecurityIncidentSourceType {
+  NETWORK
+  ACCOUNT
+  UNKNOWN
+}
+
+enum BackupType {
+  MANUAL
+  SCHEDULED
+}
+
+enum BackupStatus {
+  COMPLETED
+  FAILED
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  COMPLETED
+  ON_HOLD
+}
+
+enum HabitCadence {
+  DAILY
+  WEEKLY
+  CUSTOM
+}
+
+enum HabitStatus {
+  ACTIVE
+  ARCHIVED
 }
 
 model User {
-  id           String          @id @default(cuid())
-  email        String          @unique
-  passwordHash String
-  name         String?
-  locale       String          @default("ru")
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  sessions     Session[]
-  goals        Goal[]
-  tasks        Task[]
-  projects     Project[]
-  habits       Habit[]
-  ideas        Idea[]
-  notes        Note[]
-  learning     LearningItem[]
-  events       CalendarEvent[]
-  timeEntries  TimeEntry[]
+  id               String     @id @default(uuid())
+  email            String     @unique
+  phone            String     @unique
+  telegramId       String?    @unique
+  passwordHash     String
+  name             String
+  avatar           String?
+  role             Role       @default(USER)
+  adminRole        AdminRole? // Роль сотрудника в админке
+  lastLoginAt      DateTime? // Дата последнего входа
+  verified         Boolean    @default(false)
+  isBlocked        Boolean    @default(false) // Заблокирован ли пользователь
+  blockedAt        DateTime? // Дата блокировки
+  blockedReason    String? // Причина блокировки
+  refreshTokenHash String?
+  twoFactorSecret  String? // TOTP / 2FA секрет
+  twoFactorEnabled Boolean    @default(false) // Включен ли 2FA
+  adminTotpSecret String?
+  adminTotpEnabled Boolean @default(false)
+  adminTotpLastCounter BigInt?
+  isDeleted        Boolean    @default(false) // Soft-delete флаг
+  deletedAt        DateTime? // Дата мягкого удаления
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  media                Media[]
+  auditLogs            AuditLog[]
+  siteSettingsUpdates  SiteSettings[]      @relation("SiteSettingsUpdater")
+  themeSettingsUpdates ThemeSettings[]
+  notifications        AdminNotification[] @relation("AdminNotifications")
+  userActivityLogs     UserActivityLog[]
+  authSessions         AuthSession[]
+  adminRecoveryCodes   AdminRecoveryCode[]
+  knowledgeEntriesCreated KnowledgeEntry[] @relation("KnowledgeEntryCreator")
+  knowledgeEntriesUpdated KnowledgeEntry[] @relation("KnowledgeEntryUpdater")
+  knowledgeEntriesPublished KnowledgeEntry[] @relation("KnowledgeEntryPublisher")
+  knowledgeVersionsCreated KnowledgeEntryVersion[] @relation("KnowledgeVersionCreator")
+  securityIncidentStatusChanges SecurityIncidentStatusHistory[]
+  securityPolicyVersionsCreated SecurityPolicyVersion[]
+  securityPolicyStatesUpdated SecurityPolicyState[]
+
+
+  goals             Goal[]
+  tasks             Task[]
+  projects          Project[]
+  habits            Habit[]
+  ideas             Idea[]
+  notes             Note[]
+  calendarEvents    CalendarEvent[]
+  timeEntries       TimeEntry[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([role])
+  @@index([adminRole])
+  @@index([isBlocked])
+  @@index([isDeleted])
 }
 
-model Session {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([userId])
+model AuthSession {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String
+  userAgent        String?
+  ipAddress        String?
+  createdAt        DateTime @default(now())
+  lastSeenAt       DateTime @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  @@index([userId, revokedAt])
   @@index([expiresAt])
 }
 
-model Goal {
-  id          String   @id @default(cuid())
+model AdminRecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, usedAt])
+}
+
+model Media {
+  id        String   @id @default(uuid())
+  url       String
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  mimeType  String
+  size      Int
+  width     Int?
+  height    Int?
+  hash      String   @unique
+  createdAt DateTime @default(now())
+
+  @@index([ownerId])
+  @@index([hash])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  resource   String?
+  resourceId String? // ID ресурса
+  meta       Json? // Дополнительные данные (причина, старое/новое значение)
+  ip         String?
+  userAgent  String?
+  timestamp  DateTime @default(now())
+
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+  @@index([resource])
+}
+
+model KnowledgeEntry {
+  id             String            @id @default(uuid())
+  category       KnowledgeCategory
+  locale         String
+  title          String
+  slug           String
+  markdown       String            @db.Text
+  status         KnowledgeStatus   @default(DRAFT)
+  revision       Int               @default(1)
+  createdById    String
+  createdBy      User              @relation("KnowledgeEntryCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedById    String
+  updatedBy      User              @relation("KnowledgeEntryUpdater", fields: [updatedById], references: [id], onDelete: Restrict)
+  publishedById  String?
+  publishedBy    User?             @relation("KnowledgeEntryPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  publishedAt    DateTime?
+  versions       KnowledgeEntryVersion[]
+
+  @@unique([locale, slug])
+  @@index([status, locale, category])
+  @@index([updatedAt])
+}
+
+model KnowledgeEntryVersion {
+  id          String          @id @default(uuid())
+  entryId     String
+  entry       KnowledgeEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  revision    Int
+  category    KnowledgeCategory
+  locale      String
   title       String
-  description String?
-  status      String   @default("active")
-  targetDate  DateTime?
-  progress    Int      @default(0)
+  slug        String
+  markdown    String          @db.Text
+  status      KnowledgeStatus
+  createdById String
+  createdBy   User            @relation("KnowledgeVersionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime        @default(now())
+
+  @@unique([entryId, revision])
+  @@index([createdById, createdAt])
+}
+
+model SecurityIncident {
+  /// Deterministic opaque UUID derived from the monitor's alert trigger.
+  id             String                   @id
+  category       SecurityIncidentCategory
+  severity       SecurityIncidentSeverity  @default(MEDIUM)
+  sourceType     SecurityIncidentSourceType @default(UNKNOWN)
+  status         SecurityIncidentStatus   @default(OPEN)
+  routeTemplate  String?
+  threshold      Int
+  windowSeconds  Int
+  detectedAt     DateTime                 @default(now())
+  revision       Int                      @default(1)
+  updatedAt      DateTime                 @updatedAt
+  history        SecurityIncidentStatusHistory[]
+
+  @@index([status, detectedAt])
+  @@index([category, detectedAt])
+  @@index([severity, detectedAt])
+  @@index([sourceType, detectedAt])
+  @@index([detectedAt])
+}
+
+model SecurityIncidentStatusHistory {
+  id          String                 @id @default(uuid())
+  incidentId  String
+  incident    SecurityIncident       @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  fromStatus  SecurityIncidentStatus?
+  toStatus    SecurityIncidentStatus
+  actorId     String
+  actor       User                   @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  revision    Int
+  createdAt   DateTime               @default(now())
+
+  @@unique([incidentId, revision])
+  @@index([actorId, createdAt])
+}
+
+model SecurityPolicyState {
+  id                       String   @id @default("singleton")
+  revision                 Int      @default(1)
+  adaptiveRateLimitEnabled Boolean  @default(true)
+  publicCrawlerDiscoveryEnabled Boolean @default(true)
+  updatedById              String?
+  updatedBy                User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt                DateTime @updatedAt
+  versions                 SecurityPolicyVersion[]
+}
+
+model SecurityPolicyVersion {
+  id                       String              @id @default(uuid())
+  policyId                 String              @default("singleton")
+  policy                   SecurityPolicyState @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  revision                 Int
+  adaptiveRateLimitEnabled Boolean
+  publicCrawlerDiscoveryEnabled Boolean @default(true)
+  action                   String
+  reason                   String
+  sourceRevision           Int?
+  actorId                  String?
+  actor                    User?               @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt                DateTime            @default(now())
+
+  @@unique([policyId, revision])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+model SiteSettings {
+  id                         String   @id @default("singleton")
+  maintenanceMode            Boolean  @default(false)
+  maintenanceMessage         String?
+  siteName                   String   @default("EQUA")
+  contactEmail               String   @default("")
+  contactPhone               String   @default("")
+  googleAuthEnabled           Boolean  @default(true)
+  logoUrl                    String?
+  logoMediaKey               String?
+  adaptiveRateLimitEnabled   Boolean  @default(true)
+  twoFactorAuthEnabled       Boolean  @default(false)
+  tokenRotationEnabled       Boolean  @default(true)
+  fieldEncryptionEnabled     Boolean  @default(true)
+  sessionQuarantineEnabled   Boolean  @default(false)
+  thunderingHerdEnabled      Boolean  @default(true)
+  webPushEnabled             Boolean  @default(false)
+  openTelemetryEnabled       Boolean  @default(true)
+  maintenanceBypassPassword  String?
+  maintenancePasswordEnabled Boolean  @default(false)
+  updatedAt                  DateTime @updatedAt
+  updatedById                String?
+  updatedBy                  User?    @relation("SiteSettingsUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model AdminThemeSettings {
+  id              String   @id @default("singleton")
+  primaryColor    String   @default("#8065f2")
+  secondaryColor  String   @default("#f47718")
+  backgroundColor String   @default("#0f0f0f")
+  textColor       String   @default("#f1f5f9")
+  borderRadius    String   @default("1.0625rem")
+  fontFamily      String   @default("Inter, sans-serif")
+  updatedById     String?
+  updatedAt       DateTime @updatedAt
+}
+
+model ThemeSettings {
+  id              String   @id @default("singleton")
+  primaryColor    String   @default("#8065f2")
+  secondaryColor  String   @default("#f47718")
+  backgroundColor String   @default("#1c1c1c")
+  textColor       String   @default("#f4f4f5")
+  borderRadius    String   @default("1.0625rem")
+  fontFamily      String   @default("Inter, sans-serif")
+  updatedAt       DateTime @updatedAt
+  updatedById     String?
+  updatedBy       User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+}
+
+model AdminNotification {
+  id            String   @id @default(uuid())
+  type          String
+  title         String // Заголовок уведомления
+  message       String // Текст сообщения
+  link          String? // Ссылка для перехода в админке
+  isRead        Boolean  @default(false)
+  targetAdminId String? // ID конкретного администратора (null = всем)
+  targetAdmin   User?    @relation("AdminNotifications", fields: [targetAdminId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@index([isRead])
+  @@index([createdAt])
+  @@index([targetAdminId])
+}
+
+model UserActivityLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  meta      Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model ClientErrorReport {
+  id        String   @id @default(uuid())
+  message   String
+  stack     String?
+  url       String
+  userAgent String?
+  userId    String?
+  severity  String   @default("error")
+  ip        String?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([resolved])
+  @@index([createdAt])
+  @@index([severity])
+}
+
+model SystemWebhook {
+  id         String            @id @default(uuid())
+  name       String
+  url        String
+  events     String[] // e.g. ["GOAL_UPDATED", "TASK_COMPLETED", "SYSTEM_ERROR"]
+  isActive   Boolean           @default(true)
+  secret     String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  deliveries WebhookDelivery[]
+
+  @@index([isActive])
+}
+
+model WebhookDelivery {
+  id           String        @id @default(uuid())
+  webhookId    String
+  webhook      SystemWebhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  event        String
+  payload      Json
+  attempts     Int           @default(0)
+  maxAttempts  Int           @default(5)
+  nextRetryAt  DateTime?
+  status       String        @default("PENDING") // PENDING, SUCCESS, FAILED
+  responseCode Int?
+  lastError    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([webhookId])
+  @@index([status])
+  @@index([nextRetryAt])
+}
+
+model BackupSnapshot {
+  id           String       @id @default(uuid())
+  triggeredBy  String? // adminId, null если по расписанию
+  type         BackupType
+  status       BackupStatus @default(COMPLETED)
+  recordCounts Json // { users, goals, tasks, projects, habits, ideas, notes, calendarEvents, timeEntries }
+  createdAt    DateTime     @default(now())
+
+  @@index([createdAt])
+}
+
+model Goal {
+  id          String      @id @default(uuid())
   userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?     @db.Text
+  status      GoalStatus  @default(ACTIVE)
+  targetDate  DateTime?
+  progress    Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
   tasks       Task[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([userId, targetDate])
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?       @db.Text
+  status      ProjectStatus @default(PLANNING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  tasks       Task[]
+
   @@index([userId, status])
 }
 
 model Task {
-  id          String    @id @default(cuid())
+  id          String       @id @default(uuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
-  description String?
-  status      String    @default("todo")
-  priority    Int       @default(2)
+  description String?      @db.Text
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
   dueDate     DateTime?
   completedAt DateTime?
-  userId      String
   goalId      String?
+  goal        Goal?        @relation(fields: [goalId], references: [id], onDelete: SetNull)
   projectId   String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  goal        Goal?     @relation(fields: [goalId], references: [id], onDelete: SetNull)
-  project     Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  @@index([userId, status, dueDate])
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId, status])
+  @@index([userId, dueDate])
   @@index([goalId])
   @@index([projectId])
 }
 
-model Project {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  status      String   @default("active")
-  startDate   DateTime?
-  targetDate  DateTime?
-  userId      String
-  tasks       Task[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+model Habit {
+  id         String       @id @default(uuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  cadence    HabitCadence @default(DAILY)
+  status     HabitStatus  @default(ACTIVE)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  checkIns   HabitCheckIn[]
+
   @@index([userId, status])
 }
 
-model Habit {
-  id          String        @id @default(cuid())
-  title       String
-  description String?
-  cadence     String        @default("daily")
-  isArchived  Boolean       @default(false)
-  userId      String
-  entries     HabitEntry[]
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([userId, isArchived])
-}
-
-model HabitEntry {
-  id        String   @id @default(cuid())
+model HabitCheckIn {
+  id        String   @id @default(uuid())
   habitId   String
-  date      DateTime
-  completed Boolean  @default(true)
-  note      String?
   habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+
   @@unique([habitId, date])
-  @@index([date])
+  @@index([habitId, date])
 }
 
 model Idea {
-  id        String   @id @default(cuid())
-  title     String
-  content   String   @default("")
-  status    String   @default("inbox")
+  id        String   @id @default(uuid())
   userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([userId, status, updatedAt])
-}
 
-model Note {
-  id        String   @id @default(cuid())
-  title     String
-  content   String   @default("")
-  userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, updatedAt])
 }
 
-model LearningItem {
-  id          String   @id @default(cuid())
-  title       String
-  kind        String   @default("resource")
-  url         String?
-  notes       String?
-  status      String   @default("planned")
-  completedAt DateTime?
-  userId      String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@index([userId, status])
+model Note {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
 }
 
 model CalendarEvent {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  startsAt    DateTime
-  endsAt      DateTime?
-  allDay      Boolean  @default(false)
+  id          String   @id @default(uuid())
   userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  startsAt    DateTime
+  endsAt      DateTime
+  description String?  @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, startsAt])
 }
 
 model TimeEntry {
-  id          String   @id @default(cuid())
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
   startedAt   DateTime
   endedAt     DateTime?
   durationSec Int      @default(0)
-  category    String   @default("focus")
-  userId      String
+  category    String   @default("WORK")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, startedAt])
+  @@index([userId, endedAt])
 }

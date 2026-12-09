@@ -1,49 +1,63 @@
 {
   "name": "equa-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch src/server.ts",
-    "build": "prisma generate && tsc -p tsconfig.json",
-    "start": "prisma migrate deploy && node dist/server.js",
-    "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "db:studio": "prisma studio",
-    "check": "tsc --noEmit"
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
+  "scripts": {
+    "build": "pnpm --filter api build",
+    "check": "pnpm --filter api type-check",
+    "test": "pnpm --filter api test",
+    "start": "sh apps/api/entrypoint.sh",
+    "dev": "pnpm --filter api dev",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
+    "prisma:seed": "pnpm --filter api prisma:seed"
+  },
   "dependencies": {
-    "@fastify/cors": "^11.4.3",
-    "@fastify/helmet": "^13.2.1",
-    "@fastify/rate-limit": "^11.3.0",
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "bcryptjs": "^3.0.3",
-    "dotenv": "^18.0.10",
-    "fastify": "^5.12.8",
-    "pg": "^8.23.1",
-    "prisma": "^7.10.1",
-    "zod": "^4.6.7"
+    "@prisma/client": "^5.22.0"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^26.6.11",
-    "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "@types/node": "^20.0.0",
+    "argon2": "^0.45.1",
+    "prisma": "^5.22.0",
+    "typescript": "^5.0.0"
   },
-  "allowScripts": {
-    "@prisma/client@6.19.3": true,
-    "esbuild@0.28.2": true,
-    "prisma@7.10.1": true,
-    "@prisma/engines@7.10.1": true
+  "pnpm": {
+    "overrides": {
+      "fast-uri@^2": "2.4.7",
+      "fast-uri@^3": "3.1.9",
+      "fast-uri@^4": "4.2.3",
+      "brace-expansion@^1": "1.1.21",
+      "brace-expansion@^2": "2.1.7",
+      "glob@^10": "14.0.2",
+      "glob@^13": "14.0.2",
+      "minimatch@9": "11.0.1",
+      "minimatch@10": "11.0.1",
+      "qs@6": "6.16.1",
+      "source-map-js": "1.2.2",
+      "vite": "8.2.4",
+      "js-yaml@4": "4.3.2",
+      "fast-copy": "3.1.0",
+      "fast-jwt": "6.3.4"
+    }
   },
-  "overrides": {
-    "effect": "3.22.6"
-  }
+  "description": "EQUA Personal OS API",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Saidaminov-x7/EQUA-backend.git"
+  },
+  "homepage": "https://github.com/Saidaminov-x7/EQUA-backend",
+  "bugs": {
+    "url": "https://github.com/Saidaminov-x7/EQUA-backend/issues"
+  },
+  "keywords": [
+    "equa",
+    "personal-os",
+    "api"
+  ]
 }
