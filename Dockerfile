@@ -65,7 +65,7 @@ COPY --from=builder /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
 
 # Entrypoint-скрипт: применяет миграции, затем запускает сервер
 COPY apps/api/entrypoint.sh ./apps/api/entrypoint.sh
-RUN chmod +x ./apps/api/entrypoint.sh
+RUN sed -i 's/\r$//' ./apps/api/entrypoint.sh && chmod +x ./apps/api/entrypoint.sh
 
 # Создаём директорию для загружаемых файлов
 RUN mkdir -p /tmp/uploads && chown apiuser:nodejs /tmp/uploads
