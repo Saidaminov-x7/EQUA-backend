@@ -1,1 +1,2 @@
 * text=auto
+apps/api/entrypoint.sh text eol=lf
