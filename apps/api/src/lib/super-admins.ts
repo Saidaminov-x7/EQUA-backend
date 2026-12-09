@@ -5,7 +5,7 @@ export interface EnvironmentSuperAdmin {
   slot: 1 | 2;
   email: string;
   password: string;
-  chatId: string;
+  chatId: string | null;
   name: string;
   phone: string;
 }
@@ -25,13 +25,12 @@ export function getEnvironmentSuperAdminAccounts(env: SuperAdminEnvironment = pr
     throw new Error('ADMIN_EMAIL_2, ADMIN_PASSWORD_2, and TELEGRAM_ADMIN_CHAT_ID_2 must be configured together');
   }
   if (!primaryEmail || !primaryPassword) return [];
-  if (!env.TELEGRAM_ADMIN_CHAT_ID?.trim()) throw new Error('TELEGRAM_ADMIN_CHAT_ID is required with ADMIN_EMAIL and ADMIN_PASSWORD');
 
   const accounts: EnvironmentSuperAdmin[] = [{
     slot: 1,
     email: primaryEmail,
     password: primaryPassword,
-    chatId: env.TELEGRAM_ADMIN_CHAT_ID.trim(),
+    chatId: env.TELEGRAM_ADMIN_CHAT_ID?.trim() || null,
     name: env.ADMIN_NAME?.trim() || 'Администратор EQUA',
     phone: env.ADMIN_PHONE?.trim() || '+998900000001',
   }];
@@ -39,7 +38,7 @@ export function getEnvironmentSuperAdminAccounts(env: SuperAdminEnvironment = pr
     const email = env.ADMIN_EMAIL_2!.trim().toLowerCase();
     const chatId = env.TELEGRAM_ADMIN_CHAT_ID_2!.trim();
     if (email === primaryEmail) throw new Error('Primary and secondary admin emails must be different');
-    if (chatId === accounts[0].chatId) throw new Error('Primary and secondary admin Telegram chat IDs must be different');
+    if (accounts[0].chatId && chatId === accounts[0].chatId) throw new Error('Primary and secondary admin Telegram chat IDs must be different');
     accounts.push({
       slot: 2,
       email,

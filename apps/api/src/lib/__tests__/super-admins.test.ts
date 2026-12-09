@@ -5,6 +5,15 @@ import { getEnvironmentSuperAdminAccounts, syncEnvironmentSuperAdmins } from '..
 afterEach(() => vi.unstubAllEnvs());
 
 describe('environment-managed super admins', () => {
+  it('allows email and password bootstrap without Telegram integration', () => {
+    expect(getEnvironmentSuperAdminAccounts({
+      ADMIN_EMAIL: 'owner@example.test',
+      ADMIN_PASSWORD: 'PrimaryPass123',
+    })).toEqual([{
+      slot: 1, email: 'owner@example.test', password: 'PrimaryPass123', chatId: null,
+      name: 'Администратор EQUA', phone: '+998900000001',
+    }]);
+  });
   it('normalizes the two configured accounts and keeps their Telegram recipients separate', () => {
     expect(getEnvironmentSuperAdminAccounts({
       ADMIN_EMAIL: 'Owner@Example.test ',

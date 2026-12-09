@@ -55,9 +55,6 @@ const envSchema = z.object({
   if (secondary && !(values.ADMIN_EMAIL_2 && values.ADMIN_PASSWORD_2 && values.TELEGRAM_ADMIN_CHAT_ID_2)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['ADMIN_EMAIL_2'], message: 'Secondary admin credentials must be configured together' });
   }
-  if (values.ADMIN_EMAIL && !values.TELEGRAM_ADMIN_CHAT_ID) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ['TELEGRAM_ADMIN_CHAT_ID'], message: 'TELEGRAM_ADMIN_CHAT_ID is required with ADMIN_EMAIL and ADMIN_PASSWORD' });
-  }
   if (values.ADMIN_EMAIL && values.ADMIN_EMAIL_2 && values.ADMIN_EMAIL.trim().toLowerCase() === values.ADMIN_EMAIL_2.trim().toLowerCase()) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['ADMIN_EMAIL_2'], message: 'Admin emails must be different' });
   }
