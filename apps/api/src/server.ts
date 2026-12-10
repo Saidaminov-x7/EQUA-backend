@@ -63,6 +63,7 @@ import { ideasModule } from './modules/ideas';
 import { notesModule } from './modules/notes';
 import { calendarModule } from './modules/calendar';
 import { timeEntriesModule } from './modules/time-entries';
+import { scheduleModule } from './modules/schedule';
 import { syncEnvironmentSuperAdmins } from './lib/super-admins';
 import { recordRequestMetric, startRequestMetric } from './lib/request-metrics';
 
@@ -233,7 +234,7 @@ server.register(fastifyRateLimit, {
       const adaptiveLimitPaths: string[] = [
         '/api/v1/goals', '/api/v1/tasks', '/api/v1/projects',
         '/api/v1/habits', '/api/v1/ideas', '/api/v1/notes',
-        '/api/v1/calendar', '/api/v1/time-entries',
+        '/api/v1/calendar', '/api/v1/time-entries', '/api/v1/schedule',
       ];
       if (adaptiveLimitPaths.some((route) =>
         routePath === route || routePath.startsWith(`${route}/`),
@@ -351,6 +352,7 @@ server.register(ideasModule, { prefix: '/api/v1/ideas' });
 server.register(notesModule, { prefix: '/api/v1/notes' });
 server.register(calendarModule, { prefix: '/api/v1/calendar' });
 server.register(timeEntriesModule, { prefix: '/api/v1/time-entries' });
+server.register(scheduleModule, { prefix: '/api/v1/schedule' });
 
 // ─── Публичные эндпоинты (без авторизации) ───────────────────────────────────
 server.register(siteSettingsPublicModule, { prefix: '/site-settings' });

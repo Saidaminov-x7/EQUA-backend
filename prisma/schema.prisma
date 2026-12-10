@@ -156,6 +156,7 @@ model User {
   notes             Note[]
   calendarEvents    CalendarEvent[]
   timeEntries       TimeEntry[]
+  scheduleBlocks    ScheduleBlock[]
 
   @@index([email])
   @@index([phone])
@@ -611,4 +612,18 @@ model TimeEntry {
 
   @@index([userId, startedAt])
   @@index([userId, endedAt])
+}model ScheduleBlock {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  dayOfWeek  Int
+  startTime  String   @db.VarChar(5)
+  endTime    String   @db.VarChar(5)
+  category   String?
+  color      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, dayOfWeek, startTime])
 }

@@ -9,7 +9,7 @@ export async function exportUserDataHandler(request: FastifyRequest, reply: Fast
     createdAt: true, updatedAt: true, isBlocked: true, verified: true,
   } });
   if (!user) return reply.status(404).send({ message: 'User not found' });
-  const [goals, tasks, projects, habits, ideas, notes, calendarEvents, timeEntries, activity] = await Promise.all([
+  const [goals, tasks, projects, habits, ideas, notes, calendarEvents, scheduleBlocks, timeEntries, activity] = await Promise.all([
     prisma.goal.findMany({ where: { userId } }),
     prisma.task.findMany({ where: { userId } }),
     prisma.project.findMany({ where: { userId } }),
@@ -17,10 +17,11 @@ export async function exportUserDataHandler(request: FastifyRequest, reply: Fast
     prisma.idea.findMany({ where: { userId } }),
     prisma.note.findMany({ where: { userId } }),
     prisma.calendarEvent.findMany({ where: { userId } }),
+    prisma.scheduleBlock.findMany({ where: { userId } }),
     prisma.timeEntry.findMany({ where: { userId } }),
     prisma.userActivityLog.findMany({ where: { userId }, take: 500, orderBy: { createdAt: 'desc' } }),
   ]);
   reply.header('Content-Type', 'application/json; charset=utf-8');
   reply.header('Content-Disposition', `attachment; filename="equa-data-export-${userId}.json"`);
-  return reply.send({ metadata: { exportDate: new Date().toISOString(), platform: 'EQUA', version: '1.0.0' }, user, goals, tasks, projects, habits, ideas, notes, calendarEvents, timeEntries, activity });
+  return reply.send({ metadata: { exportDate: new Date().toISOString(), platform: 'EQUA', version: '1.0.0' }, user, goals, tasks, projects, habits, ideas, notes, calendarEvents, scheduleBlocks, timeEntries, activity });
 }
