@@ -223,7 +223,7 @@ describe('admin authorization', () => {
     await app.close();
   });
 
-  it('requires admin TOTP before protected routes while allowing initial enrollment', async () => {
+  it('allows an authorized administrator without a second-factor claim', async () => {
     const app = await makeRoleMatrixApp(async (userId) => userId === 'pending-admin'
       ? {
           id: userId,
@@ -238,28 +238,19 @@ describe('admin authorization', () => {
     const token = app.jwt.sign({ userId: 'pending-admin', role: 'USER', sessionId: ACTIVE_SESSION_ID });
 
     try {
-      const blocked = await app.inject({
+      const allowed = await app.inject({
         method: 'GET',
         url: '/admin/catalog/read',
         headers: { authorization: `Bearer ${token}` },
       });
-      expect(blocked.statusCode).toBe(403);
-      expect(blocked.json()).toMatchObject({ code: 'ADMIN_TOTP_SETUP_REQUIRED' });
-
-      for (const [method, url] of [
-        ['GET', '/auth/admin/totp/status'],
-        ['POST', '/auth/admin/totp/setup'],
-        ['POST', '/auth/admin/totp/enable'],
-      ] as const) {
-        const allowed = await app.inject({ method, url, headers: { authorization: `Bearer ${token}` } });
-        expect(allowed.statusCode, `${method} ${url}`).toBe(200);
-      }
+      expect(allowed.statusCode).toBe(200);
+      expect(allowed.json()).toEqual({ route: '/admin/catalog/read' });
     } finally {
       await app.close();
     }
   });
 
-  it('allows a SUPER_ADMIN session after the mandatory Telegram second factor when app TOTP is not enrolled', async () => {
+  it('allows a SUPER_ADMIN session without a second-factor claim', async () => {
     const app = await makeRoleMatrixApp(async (userId) => userId === 'telegram-super-admin'
       ? {
           id: userId,
@@ -275,7 +266,6 @@ describe('admin authorization', () => {
       userId: 'telegram-super-admin',
       role: 'ADMIN',
       sessionId: ACTIVE_SESSION_ID,
-      adminMfaMethod: 'telegram',
     });
 
     try {
@@ -294,8 +284,8 @@ describe('admin authorization', () => {
         url: '/admin/catalog/manage',
         headers: { authorization: `Bearer ${tokenWithoutMfa}` },
       });
-      expect(denied.statusCode).toBe(403);
-      expect(denied.json()).toMatchObject({ code: 'ADMIN_TOTP_SETUP_REQUIRED' });
+      expect(denied.statusCode).toBe(200);
+      expect(denied.json()).toEqual({ route: '/admin/catalog/manage' });
     } finally {
       await app.close();
     }

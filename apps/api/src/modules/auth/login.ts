@@ -1,20 +1,13 @@
 import { FastifyReply, FastifyRequest } from 'fastify';
 import argon2 from 'argon2';
-import crypto from 'crypto';
 import { LoginDto, loginSchema } from './schemas';
 import { AuthService } from './service';
 import { generateTokens } from '../../lib/jwt';
 import { refreshCookieOptions } from '../../lib/cookies';
-import { sendTelegram2FACode } from '../../lib/telegram';
 import { saveAuthSession } from './sessions';
-import { Role } from '@prisma/client';
 import { clearLoginFailures, isLoginTemporarilyLocked, loginFailureKey, recordLoginFailure } from './login-throttle';
 import { dummyPasswordHash } from './dummy-password';
 import { safeErrorLogFields } from '../../lib/safe-error-log';
-
-function safeErrorName(error: unknown): string {
-  return error instanceof Error ? error.name : 'UnknownError';
-}
 
 export const loginHandler = async (
   request: FastifyRequest<{ Body: LoginDto }>,
@@ -50,75 +43,7 @@ export const loginHandler = async (
     }
     await clearLoginFailures(request.server.redis, failureKey);
 
-    const isAdmin = user.role === Role.ADMIN || !!user.adminRole;
-    if (isAdmin && user.adminTotpEnabled) {
-      const challengeToken = crypto.randomBytes(32).toString('hex');
-      await request.server.redis.set(
-        `admin-totp-login:${challengeToken}`,
-        JSON.stringify({ userId: user.id, attempts: 0 }),
-        'EX',
-        300,
-      );
-      return reply.send({ requireTotp: true, challengeToken, expiresInSeconds: 300 });
-    }
-
-    // Если включена глобальная 2FA или пользователь является SUPER_ADMIN
-    let twoFactorAuthEnabled = false;
-    try {
-      const settings = await request.server.prisma.siteSettings.findUnique({
-        where: { id: 'singleton' },
-      });
-      twoFactorAuthEnabled = settings?.twoFactorAuthEnabled === true;
-    } catch (err) {
-      request.log.warn(safeErrorLogFields(err), 'Failed to fetch siteSettings in loginHandler');
-    }
-
-    const require2FA =
-      user.adminRole === 'SUPER_ADMIN' ||
-      (twoFactorAuthEnabled && (user.role === 'ADMIN' || !!user.adminRole));
-
-    if (require2FA) {
-      // Генерируем 6-значный код
-      const code = Math.floor(100000 + crypto.randomInt(900000)).toString();
-      const tempToken = crypto.randomBytes(32).toString('hex');
-
-      // Сохраняем код и userId во временное хранилище Redis на 5 минут (300 сек)
-      if (request.server.redis) {
-        try {
-          await request.server.redis.set(
-            `2fa:${tempToken}`,
-            JSON.stringify({ userId: user.id, code, email: user.email }),
-            'EX',
-            300,
-          );
-        } catch (rErr) {
-          request.log.error({ errorName: safeErrorName(rErr) }, 'Redis set failed for 2FA token');
-        }
-      }
-
-      // Отправляем код в Telegram Bot
-      let tgResult: { success: boolean; message?: string } = { success: false, message: '' };
-      try {
-        tgResult = await sendTelegram2FACode(
-          request.server.redis,
-          code,
-          user.email,
-          request.ip,
-        );
-      } catch (tgErr) {
-        request.log.error({ errorName: safeErrorName(tgErr) }, 'sendTelegram2FACode failed');
-      }
-
-      return reply.send({
-        require2fa: true,
-        tempToken,
-        message: tgResult.success
-          ? 'Код подтверждения отправлен в Telegram бот.'
-          : 'Код сгенерирован. ' + (tgResult.message || 'Проверьте Telegram бот.'),
-      });
-    }
-
-    // Для пользователей — стандартная генерация токенов
+    // A valid password creates a session for every role, including administrators.
     const { accessToken, refreshToken, sessionId } = generateTokens(user, request);
 
     // Сохраняем хэш refreshToken и обновляем lastLoginAt

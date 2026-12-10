@@ -70,7 +70,6 @@ const AUTHENTICATION_FAILURE_ROUTES = [
   '/auth/login',
   '/auth/login/phone/verify-code',
   '/auth/phone/verify-code',
-  '/auth/verify-2fa',
 ] as const;
 
 // ─── Инициализация клиентов ───────────────────────────────────────────────────

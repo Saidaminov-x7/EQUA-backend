@@ -1,7 +1,7 @@
 // apps/api/src/modules/auth/__tests__/auth.test.ts
 
 import { describe, it, expect } from 'vitest';
-import { passwordValidation, registerSchema, loginSchema, verify2faSchema, resetPasswordSchema } from '../schemas';
+import { passwordValidation, registerSchema, loginSchema, resetPasswordSchema } from '../schemas';
 
 describe('Auth Module Validation & Password Policy', () => {
   describe('registerSchema', () => {
@@ -95,24 +95,6 @@ describe('Auth Module Validation & Password Policy', () => {
       const result = loginSchema.safeParse({
         email: 'invalid-email',
         password: 'pass',
-      });
-      expect(result.success).toBe(false);
-    });
-  });
-
-  describe('verify2faSchema', () => {
-    it('принимает 6-значный цифровой код', () => {
-      const result = verify2faSchema.safeParse({
-        tempToken: 'valid_temp_token_12345',
-        code: '123456',
-      });
-      expect(result.success).toBe(true);
-    });
-
-    it('отклоняет код не из 6 цифр', () => {
-      const result = verify2faSchema.safeParse({
-        tempToken: 'valid_temp_token_12345',
-        code: '1234a',
       });
       expect(result.success).toBe(false);
     });

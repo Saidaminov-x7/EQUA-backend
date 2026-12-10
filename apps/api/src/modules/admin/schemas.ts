@@ -25,7 +25,6 @@ export const updateSiteSettingsSchema = z.object({
   contactPhone: z.union([z.string().max(30), z.literal('')]).optional(),
   logoUrl: z.string().url().nullable().optional(),
   adaptiveRateLimitEnabled: z.boolean().optional(),
-  twoFactorAuthEnabled: z.boolean().optional(),
   tokenRotationEnabled: z.boolean().optional(),
   fieldEncryptionEnabled: z.boolean().optional(),
   sessionQuarantineEnabled: z.boolean().optional(),

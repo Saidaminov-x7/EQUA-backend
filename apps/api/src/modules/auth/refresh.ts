@@ -73,7 +73,6 @@ export const refreshHandler = async (
       user,
       request,
       decoded.sessionId,
-      decoded.adminMfaMethod,
     );
     const newRefreshTokenHash = await argon2.hash(newRefreshToken);
 

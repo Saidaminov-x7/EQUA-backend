@@ -1,4 +1,6 @@
 import Fastify from 'fastify';
+import { fastifyJwt } from '@fastify/jwt';
+import fastifyCookie from '@fastify/cookie';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { findByEmail, verifyPassword } = vi.hoisted(() => {
@@ -101,6 +103,12 @@ describe('email login failure throttling', () => {
     verifyPassword.mockResolvedValue(true);
     const app = Fastify();
     app.decorate('redis', redis as never);
+    app.decorate('prisma', {
+      user: { update: vi.fn(async () => user) },
+      authSession: { upsert: vi.fn(async () => ({})) },
+    } as never);
+    await app.register(fastifyJwt, { secret: process.env.JWT_SECRET! });
+    await app.register(fastifyCookie);
     app.post('/login', loginHandler);
     await app.ready();
 
@@ -111,7 +119,9 @@ describe('email login failure throttling', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ requireTotp: true });
+    expect(response.json()).toMatchObject({ accessToken: expect.any(String), user: { id: 'admin-id' } });
+    expect(response.json()).not.toHaveProperty('requireTotp');
+    expect(response.json()).not.toHaveProperty('require2fa');
     expect(redis.del).toHaveBeenCalledOnce();
     await app.close();
   });

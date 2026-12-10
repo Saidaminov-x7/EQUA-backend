@@ -6,7 +6,6 @@ import { isSecureRequest } from '../../lib/secure-request';
 import { isTrustedCookieOrigin, createCorsOriginAllowlist } from '../../lib/cors-origins';
 import { registerHandler } from './register';
 import { loginHandler } from './login';
-import { verify2faHandler, resend2faHandler } from './verify-2fa';
 import { refreshHandler } from './refresh';
 import { logoutHandler } from './logout';
 import { meHandler } from './me';
@@ -16,7 +15,6 @@ import { authMiddleware } from '../../lib/authMiddleware';
 import { requestPhoneOtp, verifyPhoneOtp } from './phone-otp';
 import { listMySessions, revokeMySession, revokeOtherSessions } from './sessions';
 import { requestPhonePasswordLogin, requestPhonePasswordReset, requestPhoneRegistration, verifyPhonePasswordLogin, verifyPhonePasswordReset, verifyPhoneRegistration } from './phone-password';
-import { adminTotpModule } from './admin-totp';
 import { telegramAuthModule } from './telegram';
 import { createAuthRateLimitKey } from './rate-limit-key';
 import { registerCookieCsrfProtection } from '../../lib/csrf-protection';
@@ -59,7 +57,6 @@ export const authModule: FastifyPluginAsync = async (server) => {
     csrfToken: await reply.generateCsrf(),
   }));
 
-  await server.register(adminTotpModule);
   await server.register(telegramAuthModule);
   server.post('/register/phone/request-code', { config: { rateLimit: { max: 3, timeWindow: '15 minutes' } } }, requestPhoneRegistration);
   server.post('/register/phone/verify-code', { config: { rateLimit: { max: 8, timeWindow: '15 minutes' } } }, verifyPhoneRegistration);
@@ -119,22 +116,6 @@ export const authModule: FastifyPluginAsync = async (server) => {
       },
     },
   }, loginHandler);
-
-  // Верификация 2FA кода из Telegram
-  server.post('/verify-2fa', {
-    config: {
-      rateLimit: {
-        max: 20,
-        timeWindow: '15 minutes',
-        keyGenerator: (req) => authRateLimitKey('verify-2fa', req, ['tempToken']),
-      },
-    },
-  }, verify2faHandler);
-
-  // Повторная отправка 2FA кода в Telegram
-  server.post('/resend-2fa', {
-    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
-  }, resend2faHandler);
 
   // Обновление токенов по refreshToken (лимит 30 запросов в минуту)
   server.post('/refresh', {

@@ -24,7 +24,7 @@ export const adminMiddleware = async (
   // Проверяем пользователя в БД для актуальной роли и проверки блокировки
   const user = await request.server.prisma.user.findUnique({
     where: { id: request.user.userId },
-    select: { id: true, role: true, adminRole: true, isBlocked: true, isDeleted: true, adminTotpEnabled: true },
+    select: { id: true, role: true, adminRole: true, isBlocked: true, isDeleted: true },
   });
 
   if (!user || user.isBlocked || user.isDeleted) {
@@ -35,19 +35,6 @@ export const adminMiddleware = async (
   const hasAdminAccess = user.role === 'ADMIN' || !!user.adminRole;
   if (!hasAdminAccess) {
     return reply.status(403).send({ message: 'Access denied. Admin role required.' });
-  }
-
-  const path = request.routeOptions.url || request.url.split('?')[0];
-  const isTotpEnrollmentRoute = /\/admin\/totp\/(?:status|setup|enable)\/?$/.test(path);
-  const verifiedMfaMethod = request.user.adminMfaMethod;
-  const hasRequiredMfa = user.adminTotpEnabled === true
-    ? verifiedMfaMethod === 'totp'
-    : verifiedMfaMethod === 'telegram';
-  if (!isTotpEnrollmentRoute && !hasRequiredMfa) {
-    return reply.status(403).send({
-      code: 'ADMIN_TOTP_SETUP_REQUIRED',
-      message: 'Complete the required administrator two-factor authentication before accessing administrative features.',
-    });
   }
 
   // Прикрепляем актуальные данные к request

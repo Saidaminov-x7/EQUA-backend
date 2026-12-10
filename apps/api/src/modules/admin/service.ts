@@ -107,7 +107,7 @@ export class AdminService {
   async getSiteSettings() {
     return this.prisma.siteSettings.upsert({
       where: { id: 'singleton' }, create: { id: 'singleton' }, update: {},
-      select: { id: true, maintenanceMode: true, maintenanceMessage: true, siteName: true, contactEmail: true, contactPhone: true, logoUrl: true, adaptiveRateLimitEnabled: true, twoFactorAuthEnabled: true, tokenRotationEnabled: true, fieldEncryptionEnabled: true, sessionQuarantineEnabled: true, thunderingHerdEnabled: true, webPushEnabled: true, openTelemetryEnabled: true, maintenancePasswordEnabled: true, updatedAt: true, updatedById: true },
+      select: { id: true, maintenanceMode: true, maintenanceMessage: true, siteName: true, contactEmail: true, contactPhone: true, logoUrl: true, adaptiveRateLimitEnabled: true, tokenRotationEnabled: true, fieldEncryptionEnabled: true, sessionQuarantineEnabled: true, thunderingHerdEnabled: true, webPushEnabled: true, openTelemetryEnabled: true, maintenancePasswordEnabled: true, updatedAt: true, updatedById: true },
     });
   }
 
@@ -125,7 +125,7 @@ export class AdminService {
     };
     const settings = await this.prisma.siteSettings.upsert({
       where: { id: 'singleton' }, create: { id: 'singleton', ...update }, update,
-      select: { id: true, maintenanceMode: true, maintenanceMessage: true, siteName: true, contactEmail: true, contactPhone: true, logoUrl: true, adaptiveRateLimitEnabled: true, twoFactorAuthEnabled: true, tokenRotationEnabled: true, fieldEncryptionEnabled: true, sessionQuarantineEnabled: true, thunderingHerdEnabled: true, webPushEnabled: true, openTelemetryEnabled: true, maintenancePasswordEnabled: true, updatedAt: true, updatedById: true },
+      select: { id: true, maintenanceMode: true, maintenanceMessage: true, siteName: true, contactEmail: true, contactPhone: true, logoUrl: true, adaptiveRateLimitEnabled: true, tokenRotationEnabled: true, fieldEncryptionEnabled: true, sessionQuarantineEnabled: true, thunderingHerdEnabled: true, webPushEnabled: true, openTelemetryEnabled: true, maintenancePasswordEnabled: true, updatedAt: true, updatedById: true },
     });
     await this.prisma.auditLog.create({ data: { userId: adminId, action: 'SETTINGS_UPDATED', resource: 'site-settings', ip, meta: { maintenancePasswordChanged: maintenanceBypassPassword !== undefined } as Prisma.InputJsonValue } });
     return settings;

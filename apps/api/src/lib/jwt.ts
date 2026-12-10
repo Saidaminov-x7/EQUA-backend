@@ -28,8 +28,7 @@ export interface RefreshPayload {
 export const generateTokens = (
   user: Pick<User, 'id' | 'role' | 'adminRole'>,
   request: FastifyRequest,
-  requestedSessionId?: string,
-  adminMfaMethod?: 'telegram' | 'totp',
+  requestedSessionId?: string
 ) => {
   const sessionId = requestedSessionId || crypto.randomUUID();
   const accessToken = request.server.jwt.sign(
@@ -38,7 +37,6 @@ export const generateTokens = (
       role: user.role,
       adminRole: user.adminRole ?? null,
       sessionId,
-      ...(adminMfaMethod ? { adminMfaMethod } : {}),
     } satisfies JwtPayload,
     { expiresIn: '60m' },
   );
@@ -47,7 +45,6 @@ export const generateTokens = (
   const refreshToken = signRefreshToken({
     userId: user.id,
     sessionId,
-    ...(adminMfaMethod ? { adminMfaMethod } : {}),
   });
 
   return { accessToken, refreshToken, sessionId };
