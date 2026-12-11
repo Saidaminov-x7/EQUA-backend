@@ -1,0 +1,19 @@
+{
+  "runId": "catalog-2026-11-26-a",
+  "phase": "after",
+  "database": "lomfini_perf_test",
+  "endpoint": "/api/v1/products?sort=popular&page=1&limit=24",
+  "warmupRequests": 5,
+  "measuredRequests": 30,
+  "responseBytes": [
+    60690
+  ],
+  "latencyMs": {
+    "min": 208.66319999999996,
+    "median": 268.33259999999973,
+    "p95": 367.40419999999904,
+    "p99": 379.4176000000007,
+    "max": 379.4176000000007,
+    "mean": 278.31617666666665
+  }
+}
